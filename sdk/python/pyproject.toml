@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fmc-sdk"
+version = "0.1.0"
+description = "Zero-dependency Python SDK and framework bridges for FlightPlan Mission Control"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "FlightPlan Contributors" }]
+keywords = ["flightplan", "mission-control", "agents", "crewai", "langgraph", "autogen", "openclaw"]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+include = ["fmc_sdk*"]

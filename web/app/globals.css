@@ -1,0 +1,193 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+
+  /* FlightPlan.ai: page #050a18, midnight #0a1226, surface #0b0f1d, raised #111624. */
+  --bg: 5 10 24;
+  --midnight: 10 18 38;
+  --surface: 11 15 29;
+  --raised: 17 22 36;
+  --line: 199 214 238;
+  --ink: 244 248 255;
+  --muted: 147 157 170;
+  --faint: 119 129 143;
+
+  /* Cyan signal #3fd8f2, violet secondary, rose critical, amber warning. */
+  --accent: 63 216 242;
+  --accent-ink: 5 10 24;
+  --secondary: 167 139 250;
+  --critical: 251 113 133;
+  --warning: 251 191 36;
+
+  --font-sans: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", -apple-system,
+    BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", "SF Mono", ui-monospace, Menlo,
+    Consolas, monospace;
+}
+
+@layer base {
+  * {
+    border-color: rgb(var(--line) / 0.14);
+  }
+
+  html {
+    background-color: rgb(var(--midnight));
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: rgb(var(--bg));
+    background-image:
+      radial-gradient(1100px 520px at 100% -8%, rgb(var(--accent) / 0.065), transparent 62%),
+      radial-gradient(900px 480px at -10% 108%, rgb(var(--secondary) / 0.055), transparent 60%);
+    background-attachment: fixed;
+    color: rgb(var(--ink));
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: rgb(var(--accent) / 0.28);
+    color: rgb(var(--ink));
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent) / 0.85);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+  }
+
+  /* Native controls on a dark surface */
+  select option {
+    background-color: rgb(var(--surface));
+    color: rgb(var(--ink));
+  }
+
+  input[type="checkbox"] {
+    accent-color: rgb(var(--accent));
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--line) / 0.2);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--line) / 0.35);
+    background-clip: content-box;
+  }
+}
+
+@layer components {
+  .mc-card {
+    @apply rounded-xl border border-line/15 bg-surface/85 shadow-card;
+  }
+
+  .mc-label {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-faint;
+  }
+
+  .mc-input {
+    @apply h-10 w-full rounded-lg border border-line/20 bg-bg/70 px-3 text-sm text-ink placeholder:text-faint transition-colors focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .mc-textarea {
+    @apply min-h-[104px] w-full resize-y rounded-lg border border-line/20 bg-bg/70 px-3 py-2.5 text-sm leading-relaxed text-ink placeholder:text-faint transition-colors focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .mc-select {
+    @apply h-10 w-full appearance-none rounded-lg border border-line/20 bg-bg/70 pl-3 pr-9 text-sm text-ink transition-colors focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .mc-link {
+    @apply text-accent underline decoration-accent/30 underline-offset-4 transition-colors hover:decoration-accent;
+  }
+}
+
+@layer utilities {
+  .text-pretty {
+    text-wrap: pretty;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
+
+/* FlightPlan.ai winged logo settle-in (skipped under reduced motion) */
+@media (prefers-reduced-motion: no-preference) {
+  .fp-logo-in {
+    animation: fp-logo-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+  }
+}
+@keyframes fp-logo-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+/* Subtle skeleton shimmer */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgb(var(--raised) / 0.7);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.05), transparent);
+  animation: skeleton-shimmer 1.6s infinite;
+}
+@keyframes skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .skeleton::after {
+    animation: none;
+  }
+}

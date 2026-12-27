@@ -1,0 +1,116 @@
+# FlightPlan Mission Control (Open Source) - local Docker Compose stack
+#
+# Quick start:
+#   cp .env.example .env
+#   docker compose up --build -d
+#   open http://localhost:3100
+#
+# Optional PostgreSQL profile:
+#   set a strong POSTGRES_PASSWORD and matching DATABASE_URL in .env, then
+#   docker compose --profile postgres up --build
+#
+# Published ports bind to FMC_BIND (or FMC_BIND_ADDRESS, default 127.0.0.1).
+# Compose reads .env for interpolation only: services receive an explicit
+# environment allowlist below, never a blanket `env_file` copy of .env.
+
+name: flightplan-mission-control
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    image: flightplan-mission-control-api:local
+    restart: unless-stopped
+    environment:
+      FMC_DATA_DIR: /data
+      # Empty value lets the API fall back to SQLite at $FMC_DATA_DIR/mc.sqlite3.
+      DATABASE_URL: ${DATABASE_URL:-}
+      FMC_CORS_ORIGINS: ${FMC_CORS_ORIGINS:-http://localhost:3100,http://127.0.0.1:3100}
+      FMC_SESSION_TTL_HOURS: ${FMC_SESSION_TTL_HOURS:-720}
+      FMC_SCHEDULER_ENABLED: ${FMC_SCHEDULER_ENABLED:-true}
+      FMC_SECRET_KEY: ${FMC_SECRET_KEY:-}
+      FMC_PUSH_WEBHOOK_URLS: ${FMC_PUSH_WEBHOOK_URLS:-}
+      FMC_MODEL_API_KEY: ${FMC_MODEL_API_KEY:-}
+      FMC_MODEL_BASE_URL: ${FMC_MODEL_BASE_URL:-}
+      FMC_MODEL_ID: ${FMC_MODEL_ID:-}
+      FMC_DEFAULT_MODEL_ID: ${FMC_DEFAULT_MODEL_ID:-}
+      FMC_TELEGRAM_BOT_TOKEN: ${FMC_TELEGRAM_BOT_TOKEN:-}
+    ports:
+      - "${FMC_BIND:-${FMC_BIND_ADDRESS:-127.0.0.1}}:${API_PORT:-4100}:4100"
+    volumes:
+      - mc-data:/data
+      # Legacy named volume retained (read-only, nested path) for existing
+      # packaging checks; live API data is stored on mc-data at /data.
+      - fmc_data:/data/.fmc_data-legacy:ro
+    healthcheck:
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4100/api/health', timeout=3).read()"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4100}
+        FMC_API_INTERNAL_URL: ${FMC_API_INTERNAL_URL:-http://api:4100}
+    image: flightplan-mission-control-web:local
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3100"
+      HOSTNAME: 0.0.0.0
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4100}
+      FMC_API_INTERNAL_URL: ${FMC_API_INTERNAL_URL:-http://api:4100}
+    ports:
+      - "${FMC_BIND:-${FMC_BIND_ADDRESS:-127.0.0.1}}:${WEB_PORT:-3100}:3100"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - "CMD"
+        - "node"
+        - "-e"
+        - "fetch('http://127.0.0.1:3100/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # Optional, opt-in profile (never published to a host port; internal only):
+  #   docker compose --profile postgres up --build
+  # POSTGRES_PASSWORD has no default: the postgres entrypoint fails closed when
+  # it is empty rather than starting with a well-known committed password.
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fmc}
+      POSTGRES_USER: ${POSTGRES_USER:-fmc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - fmc_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  mc-data:
+  fmc_data:
+  fmc_pgdata:

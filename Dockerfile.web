@@ -1,0 +1,76 @@
+# FlightPlan Mission Control - web panel image (Next.js standalone on :3100)
+#
+# Build from the repository root (context .):
+#   docker build -f Dockerfile.web \
+#     --build-arg NEXT_PUBLIC_API_URL=http://localhost:4100 \
+#     --build-arg FMC_API_INTERNAL_URL=http://api:4100 \
+#     -t flightplan-mission-control-web .
+#
+# NEXT_PUBLIC_API_URL and FMC_API_INTERNAL_URL are both needed during
+# `npm run build`: Next.js inlines NEXT_PUBLIC_API_URL into the browser bundle
+# and bakes FMC_API_INTERNAL_URL rewrites (next.config.mjs) at build time.
+# next.config.mjs sets output: "standalone" and does NOT set outputFileTracingRoot,
+# so standalone server.js is emitted at .next/standalone/server.js; the build
+# stage also normalizes nested tracing layouts so /app/server.js always exists.
+
+FROM node:22-alpine AS deps
+
+ENV NEXT_TELEMETRY_DISABLED=1
+
+WORKDIR /web
+
+COPY web/package.json web/package-lock.json ./
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+FROM node:22-alpine AS build
+
+ENV NEXT_TELEMETRY_DISABLED=1
+
+ARG NEXT_PUBLIC_API_URL=http://localhost:4100
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+
+ARG FMC_API_INTERNAL_URL=http://api:4100
+ENV FMC_API_INTERNAL_URL=${FMC_API_INTERNAL_URL}
+
+WORKDIR /web
+
+COPY web/ ./
+RUN rm -rf node_modules .next
+COPY --from=deps /web/node_modules ./node_modules
+
+RUN npm run build \
+    && set -eu; \
+    rm -rf /runtime; \
+    mkdir -p /runtime; \
+    if [ -f .next/standalone/server.js ]; then \
+      cp -R .next/standalone/. /runtime/; \
+    else \
+      standalone_server="$(find .next/standalone -maxdepth 5 -type f -name server.js | head -n 1)"; \
+      test -n "$standalone_server"; \
+      cp -R "$(dirname "$standalone_server")"/. /runtime/; \
+    fi; \
+    mkdir -p /runtime/.next; \
+    rm -rf /runtime/.next/static; \
+    cp -R .next/static /runtime/.next/static; \
+    if [ -d public ]; then cp -R public /runtime/public; fi; \
+    test -f /runtime/server.js
+
+FROM node:22-alpine AS runner
+
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3100 \
+    HOSTNAME=0.0.0.0
+
+WORKDIR /app
+
+COPY --from=build --chown=node:node /runtime ./
+
+USER node
+
+EXPOSE 3100
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
+    CMD node -e "fetch('http://127.0.0.1:3100/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+
+CMD ["node", "server.js"]

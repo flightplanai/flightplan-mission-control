@@ -1,0 +1,48 @@
+title = "FlightPlan Mission Control secret scan"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Exact synthetic fixture tokens, matched only in the listed test/spec files (AND condition)"
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '(?:^|/)agent/tests/test_cli_handler\.py$',
+  '(?:^|/)agent/tests/test_config\.py$',
+  '(?:^|/)agent/tests/test_handlers\.py$',
+  '(?:^|/)agent/tests/test_log\.py$',
+  '(?:^|/)agent/tests/test_runtime_security_fixes\.py$',
+  '(?:^|/)agent/tests/test_store\.py$',
+  '(?:^|/)api/tests/test_assistant_settings\.py$',
+  '(?:^|/)api/tests/test_budgets\.py$',
+  '(?:^|/)api/tests/test_memory_models\.py$',
+  '(?:^|/)api/tests/test_redaction_followup\.py$',
+  '(?:^|/)cli/tests/test_main\.py$',
+  '(?:^|/)scripts/audit\-all\-features\.py$',
+  '(?:^|/)web/lib/assistant\.test\.ts$',
+]
+regexes = [
+  '''^FMC_SCHEDULER_ENABLED=true$''',
+  '''^fmc_abc123xyz$''',
+  '''^fmc_abcdefgh1234$''',
+  '''^fmc_child_secret_1234$''',
+  '''^fmc_existing_secret_5555$''',
+  '''^fmc_secret_1234$''',
+  '''^followup\-encryption\-key\-marker\-85eb$''',
+  '''^followup\-private\-key\-pem\-marker\-63c9$''',
+  '''^followup\-signing\-key\-marker\-96fc$''',
+  '''^ghp_1234567890abcdefGHIJ$''',
+  '''^ghp_1234567890abcdefXYZ$''',
+  '''^key\-123456789$''',
+  '''^notify_on_exceed=True$''',
+  '''^sk\-byok\-secret\-123$''',
+  '''^sk\-byok\-secret\-key\-9876$''',
+  '''^sk\-live\-secret\-ABCDEF123456$''',
+  '''^sk\-modsecret9876543210$''',
+  '''^sk\-or\-abcdef123456$''',
+  '''^sk\-pr\-brandnewsecret\-9999$''',
+  '''^sk\-pr\-topsecret1234$''',
+  '''^sk\-prof\-a\-123456789$''',
+  '''^sk\-prof\-b\-123456789$''',
+]

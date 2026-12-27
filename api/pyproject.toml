@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flightplan-mission-control-api"
+version = "0.1.0"
+description = "Local-first FlightPlan Mission Control core backend API"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi==0.168.4",
+  "starlette==1.11.2",
+  "anyio==4.14.2",
+  "uvicorn[standard]==0.41.0",
+  "python-dotenv==1.2.2",
+  "SQLAlchemy==2.0.36",
+  "pydantic==2.10.4",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==9.0.3",
+  "httpx==0.28.1",
+]
+postgres = [
+  "psycopg[binary]>=3.2,<4",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"

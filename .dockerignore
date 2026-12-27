@@ -1,0 +1,94 @@
+# Keep Docker build contexts small and free of local secrets/artifacts.
+# Patterns are interpreted relative to the build context root; `**/` forms also
+# match nested api/.env, web/.env, keys and dependency directories.
+
+# Version control and CI metadata.
+.git
+**/.git
+.github
+
+# Environment files and credentials at any depth (keep committed examples).
+.env
+**/.env
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
+.npmrc
+**/.npmrc
+.netrc
+**/.netrc
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/id_rsa*
+**/id_ed25519*
+**/id_ecdsa*
+**/id_dsa*
+**/.ssh
+**/.aws
+
+# Python environments, caches and local databases.
+.venv
+**/.venv
+.venv-*
+**/.venv-*
+venv
+**/venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.tox
+**/.coverage
+**/.coverage.*
+**/htmlcov
+**/coverage
+*.sqlite
+**/*.sqlite
+*.sqlite3
+**/*.sqlite3
+*.sqlite-*
+**/*.sqlite-*
+*.sqlite3-*
+**/*.sqlite3-*
+*.db
+**/*.db
+.dev-data
+**/.dev-data
+**/dist
+**/build
+**/*.egg-info
+**/*.log
+/data
+/api/data
+
+# Node dependencies and build outputs.
+node_modules
+**/node_modules
+.next
+**/.next
+out
+**/out
+**/.turbo
+**/.vercel
+**/*.tsbuildinfo
+
+# Editor / OS / Docker local state.
+**/.idea
+**/.vscode
+**/.DS_Store
+**/*.swp
+.docker
+
+# Neither Compose image build copies these top-level trees.
+/agent
+/cli
+/sdk
+/docs
+/docs/screenshots
+/api/tests

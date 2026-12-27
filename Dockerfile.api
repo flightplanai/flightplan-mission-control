@@ -1,0 +1,63 @@
+# FlightPlan Mission Control - API image (FastAPI / uvicorn on :4100)
+#
+# Build from the repository root (context .):
+#   docker build -f Dockerfile.api -t flightplan-mission-control-api .
+#
+# Installs runtime dependencies from api/pyproject.toml (falling back to
+# api/requirements.txt), runs as non-root UID/GID 10001 and persists SQLite
+# data in /data (FMC_DATA_DIR). API does not import fmc_agent (checked), so
+# only api/ is needed in the runtime image.
+
+FROM python:3.12-slim AS builder
+
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_INDEX_URL=https://pypi.org/simple \
+    PYTHONDONTWRITEBYTECODE=1
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python -m venv /opt/venv \
+    && /opt/venv/bin/pip install --upgrade pip setuptools wheel
+
+WORKDIR /build
+COPY api/ /build/api/
+
+RUN if [ -f /build/api/requirements.txt ]; then \
+      /opt/venv/bin/pip install -r /build/api/requirements.txt; \
+    else \
+      /opt/venv/bin/pip install /build/api; \
+    fi \
+    && /opt/venv/bin/pip install "psycopg[binary]>=3.1,<4" "httpx>=0.28,<1"
+
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    PYTHONPATH=/app \
+    FMC_DATA_DIR=/data \
+    PORT=4100
+
+RUN groupadd --system --gid 10001 fmc \
+    && useradd --system --uid 10001 --gid fmc --home-dir /app --shell /usr/sbin/nologin fmc \
+    && mkdir -p /data \
+    && chown -R 10001:10001 /data
+
+WORKDIR /app
+
+COPY --from=builder /opt/venv /opt/venv
+# Only application source ships in the runtime image (never tests, local data or env files).
+COPY --chown=10001:10001 api/app/ /app/app/
+
+USER fmc
+
+EXPOSE 4100
+VOLUME ["/data"]
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=15s --retries=5 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4100/api/health', timeout=3).read()"
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "4100"]
