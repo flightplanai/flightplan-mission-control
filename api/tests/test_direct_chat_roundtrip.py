@@ -141,7 +141,8 @@ def test_live_uvicorn_sse_push_wakes_agent_for_direct_chat_roundtrip(client):
                 port = s2.getsockname()[1]
 
     app = create_app()
-    config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", access_log=False)
+    config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", access_log=False,
+            timeout_graceful_shutdown=2,)
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -249,6 +250,10 @@ def test_live_uvicorn_sse_push_wakes_agent_for_direct_chat_roundtrip(client):
     finally:
         server.should_exit = True
         thread.join(timeout=10.0)
+        if thread.is_alive():
+            # Lingering SSE tasks on Linux CI can exceed graceful shutdown window; force exit teardown.
+            server.force_exit = True
+            thread.join(timeout=5.0)
     assert not thread.is_alive()
 
 
